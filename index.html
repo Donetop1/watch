@@ -1,310 +1,1033 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Asthma Smartwatch Dashboard</title>
-    
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asthma Smartwatch Dashboard</title>
 
-    <style>
-        :root { --bg: #0f0f1a; --card: #1a1a2e; --accent: #6a11cb; --accent2: #2575fc; --text: #e0e0ff; --text-light: #a0a0cc; }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; margin: 0; }
-        
-        #loginScreen, #signupScreen { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: flex; align-items:center; justify-content:center; z-index:1000; }
-        .auth-card { background: var(--card); padding:40px 30px; border-radius:20px; width:90%; max-width:400px; text-align:center; box-shadow:0 20px 40px rgba(106,17,203,0.3); }
-        h2 { color:var(--accent); margin-bottom:25px; }
-        input { width:100%; padding:15px; margin:12px 0; background:#16213e; border:2px solid #334155; border-radius:12px; color:white; font-size:16px; }
-        button { width:100%; padding:15px; background:linear-gradient(to right, var(--accent), var(--accent2)); color:white; border:none; border-radius:12px; font-size:17px; font-weight:bold; cursor:pointer; margin-top:10px; }
-        .error { color:#ff6b6b; margin-top:10px; }
-        .toggle-link { color:var(--accent2); margin-top:20px; cursor:pointer; }
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-        .password-wrapper { position: relative; }
-        .password-wrapper input { padding-right: 50px; }
-        .toggle-password { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #a0a0cc; font-size: 20px; }
+<style>
+:root {
+    --bg:#0b1220;
+    --card:#151f32;
+    --card2:#1b2940;
+    --text:#e5edf8;
+    --muted:#94a3b8;
+    --accent:#38bdf8;
+    --safe:#22c55e;
+    --warn:#f59e0b;
+    --danger:#ef4444;
+}
 
-        #dashboard { display:none; }
-        .header { text-align:center; margin-bottom:20px; }
-        .header h1 { font-size:2.4rem; background:linear-gradient(to right,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-        .logout-btn { position:fixed; top:20px; right:20px; padding:6px 10px; background:#ff4757; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; z-index:1000; transition: background 0.2s ease;}
-	
-	.logout-btn:hover {
-   	 background: #e84118; /* Darker red on hover */
-	}
+* { box-sizing:border-box; }
 
-        /* Safety Recommendation - Enhanced */
-        #safetyBox { 
-            background: #1a1a2e; 
-            border-radius: 16px; 
-            padding: 20px; 
-            margin: 0 auto 25px; 
-            max-width: 1400px; 
-            border: 2px solid #6a11cb; 
-            box-shadow: 0 8px 25px rgba(106,17,203,0.3); 
-        }
-        #safetyTitle { font-size: 1.35rem; margin-bottom: 12px; color: #ff9500; font-weight: bold; }
-        #safetyMsg { 
-            font-size: 1.05rem; 
-            line-height: 1.6; 
-            background: #16213e; 
-            padding: 15px; 
-            border-radius: 12px; 
-            border-left: 5px solid #ff9500;
-        }
-        .param-status { margin: 8px 0; padding: 6px 0; border-bottom: 1px solid #334155; }
+body {
+    margin:0;
+    padding:20px;
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+}
 
-        .container { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:20px; max-width:1600px; margin:0 auto; }
-        .card { background:var(--card); border-radius:20px; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
-        .param-name { font-size:1.1rem; color:var(--text-light); margin-bottom:8px; }
-        .digital-value { font-size:3.2rem; font-weight:700; letter-spacing:-2px; margin:10px 0; color:white; }
-        .unit { font-size:1.1rem; color:var(--text-light); }
-        .status { padding:8px 18px; border-radius:30px; font-weight:bold; display:inline-block; margin-top:8px; }
-        .safe { background:#22c55e; color:#0f172a; }
-        .warn { background:#eab308; color:#0f172a; }
-        .danger { background:#ef4444; color:white; }
-        canvas { margin-top:20px; height:200px !important; width:100% !important; }
+#loginScreen,#signupScreen {
+    position:fixed;
+    inset:0;
+    background:#080e19;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+}
 
-        @media (max-width: 600px) {
-            body { padding: 15px; }
-            .digital-value { font-size: 2.7rem; }
-            .header h1 { font-size: 2rem; }
-            .card { padding: 20px; }
-            #safetyBox { padding: 16px; margin-bottom: 20px; }
-            canvas { height: 180px !important; }
-        }
-    </style>
+.auth-card {
+    background:var(--card);
+    padding:35px;
+    width:90%;
+    max-width:400px;
+    border-radius:18px;
+    box-shadow:0 10px 35px #0008;
+    text-align:center;
+}
+
+.auth-card h2 { color:var(--accent); }
+
+input {
+    width:100%;
+    padding:14px;
+    margin:10px 0;
+    border:1px solid #334155;
+    border-radius:9px;
+    background:#0b1220;
+    color:white;
+    font-size:16px;
+}
+
+button {
+    padding:12px;
+    border:0;
+    border-radius:9px;
+    background:#0284c7;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.auth-card button { width:100%; }
+
+button:hover { opacity:.85; }
+
+.error { color:#f87171; margin-top:12px; }
+
+.toggle-link {
+    color:var(--accent);
+    cursor:pointer;
+    margin-top:18px;
+}
+
+#dashboard { display:none; }
+
+.header {
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.header h1 {
+    color:var(--accent);
+    font-size:30px;
+}
+
+.logout-btn {
+    position:fixed;
+    top:15px;
+    right:15px;
+    background:#dc2626;
+    z-index:100;
+    padding:9px 15px;
+}
+
+.system-info {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:12px;
+    margin-bottom:20px;
+}
+
+.info-item {
+    background:var(--card);
+    padding:12px 20px;
+    border-radius:9px;
+    color:var(--muted);
+}
+
+#statusMsg {
+    text-align:center;
+    padding:12px;
+    margin:15px auto;
+    max-width:900px;
+    background:var(--card);
+    border-radius:9px;
+}
+
+#safetyBox {
+    background:var(--card);
+    border:1px solid #334155;
+    border-radius:15px;
+    padding:20px;
+    margin:20px auto;
+    max-width:1500px;
+}
+
+#safetyTitle {
+    color:var(--accent);
+    font-size:21px;
+    font-weight:bold;
+    margin-bottom:15px;
+}
+
+.overall {
+    padding:12px;
+    border-radius:9px;
+    margin-bottom:15px;
+    font-weight:bold;
+}
+
+.param-feedback {
+    padding:12px;
+    margin:10px 0;
+    background:var(--card2);
+    border-left:4px solid #64748b;
+    border-radius:7px;
+    line-height:1.6;
+}
+
+.param-feedback.safe { border-color:var(--safe); }
+.param-feedback.warn { border-color:var(--warn); }
+.param-feedback.danger { border-color:var(--danger); }
+
+.recommendation {
+    color:#cbd5e1;
+    font-size:14px;
+}
+
+.container {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:20px;
+    max-width:1600px;
+    margin:auto;
+}
+
+.card {
+    background:var(--card);
+    border-radius:15px;
+    padding:22px;
+    box-shadow:0 5px 20px #0005;
+}
+
+.param-name {
+    color:var(--muted);
+    font-size:18px;
+}
+
+.digital-value {
+    font-size:40px;
+    font-weight:bold;
+    margin:15px 0 5px;
+}
+
+.unit { color:var(--muted); }
+
+.status {
+    display:inline-block;
+    padding:7px 16px;
+    border-radius:20px;
+    margin:12px 0;
+    font-weight:bold;
+    font-size:13px;
+}
+
+.safe { background:var(--safe); color:#052e16; }
+.warn { background:var(--warn); color:#422006; }
+.danger { background:var(--danger); color:white; }
+
+.message {
+    min-height:35px;
+    color:#cbd5e1;
+    margin-top:8px;
+    line-height:1.5;
+}
+
+.recommendation-card {
+    min-height:35px;
+    color:var(--accent);
+    font-size:14px;
+    line-height:1.5;
+}
+
+.chart-wrap {
+    height:190px;
+    margin-top:15px;
+}
+
+@media(max-width:600px) {
+    body { padding:12px; }
+    .header h1 { font-size:23px; }
+    .digital-value { font-size:34px; }
+    .card { padding:17px; }
+    .logout-btn { position:absolute; }
+}
+</style>
 </head>
+
 <body>
 
-    <!-- Login & Signup (with show password) - unchanged -->
-    <div id="loginScreen">
-        <div class="auth-card">
-            <h2>Asthma Smartwatch</h2>
-            <input type="email" id="loginEmail" placeholder="Email Address">
-            <div class="password-wrapper">
-                <input type="password" id="loginPassword" placeholder="Password">
-                <span class="toggle-password" onclick="togglePassword('loginPassword', this)">👁️</span>
-            </div>
-            <button onclick="login()">Sign In</button>
-            <div class="error" id="loginError"></div>
-            <div class="toggle-link" onclick="showSignup()">Don't have an account? Create one</div>
+<!-- LOGIN -->
+<div id="loginScreen">
+    <div class="auth-card">
+        <h2>ASTHMA SMARTWATCH</h2>
+        <p>Environmental Monitoring System</p>
+
+        <input type="email" id="loginEmail"
+               placeholder="Email Address">
+
+        <input type="password" id="loginPassword"
+               placeholder="Password">
+
+        <button onclick="login()">SIGN IN</button>
+
+        <div class="error" id="loginError"></div>
+
+        <div class="toggle-link" onclick="showSignup()">
+            Create New Account
         </div>
     </div>
+</div>
 
-    <div id="signupScreen" style="display:none;">
-        <div class="auth-card">
-            <h2>Create Account</h2>
-            <input type="email" id="signupEmail" placeholder="Email Address">
-            <div class="password-wrapper">
-                <input type="password" id="signupPassword" placeholder="Password (min 6 characters)">
-                <span class="toggle-password" onclick="togglePassword('signupPassword', this)">👁️</span>
-            </div>
-            <button onclick="signup()">Create Account</button>
-            <div class="error" id="signupError"></div>
-            <div class="toggle-link" onclick="showLogin()">Already have an account? Sign In</div>
+<!-- SIGNUP -->
+<div id="signupScreen" style="display:none">
+    <div class="auth-card">
+        <h2>CREATE ACCOUNT</h2>
+
+        <input type="email" id="signupEmail"
+               placeholder="Email Address">
+
+        <input type="password" id="signupPassword"
+               placeholder="Password (minimum 6 characters)">
+
+        <button onclick="signup()">REGISTER</button>
+
+        <div class="error" id="signupError"></div>
+
+        <div class="toggle-link" onclick="showLogin()">
+            Already registered? Sign In
         </div>
     </div>
+</div>
 
-    <!-- Dashboard -->
-    <div id="dashboard">
-        <button class="logout-btn" onclick="logout()">Logout</button>
-        
-        <div class="header">
-            <h1>Asthma Smartwatch Dashboard</h1>
-            <p>Real-time Air Quality Monitoring</p>
-        </div>
+<!-- DASHBOARD -->
+<div id="dashboard">
 
-        <!-- Enhanced Safety Recommendation -->
-        <div id="safetyBox">
-            <div id="safetyTitle">🛡️ Patient Safety Recommendations</div>
-            <div id="safetyMsg">Waiting for sensor data from smartwatch...</div>
-        </div>
+<button class="logout-btn" onclick="logout()">LOGOUT</button>
 
-        <div id="statusMsg" style="text-align:center; color:#22c55e; margin:10px 0; font-weight:bold;">Waiting for data from smartwatch...</div>
+<div class="header">
+    <h1>ASTHMA SMARTWATCH DASHBOARD</h1>
+    <p>Real-Time Environmental Health Monitoring</p>
+</div>
 
-        <div class="container">
-            <div class="card"><div class="param-name">🌡️ Temperature</div><div class="digital-value" id="temperatureVal">--</div><span class="unit">°C</span><span id="temperatureStatus" class="status">Normal</span><canvas id="tempChart"></canvas></div>
-            <div class="card"><div class="param-name">💧 Humidity</div><div class="digital-value" id="humidityVal">--</div><span class="unit">%</span><span id="humidityStatus" class="status">Normal</span><canvas id="humChart"></canvas></div>
-            <div class="card"><div class="param-name">☁️ CO</div><div class="digital-value" id="COVal">--</div><span class="unit">ppm</span><span id="COStatus" class="status">Normal</span><canvas id="coChart"></canvas></div>
-            <div class="card"><div class="param-name">🧪 NH3</div><div class="digital-value" id="NH3Val">--</div><span class="unit">ppm</span><span id="NH3Status" class="status">Normal</span><canvas id="nh3Chart"></canvas></div>
-            <div class="card"><div class="param-name">🌫️ PM2.5</div><div class="digital-value" id="PM25Val">--</div><span class="unit">µg/m³</span><span id="PM25Status" class="status">Normal</span><canvas id="pmChart"></canvas></div>
-            <div class="card"><div class="param-name">🟦 H₂ (Hydrogen)</div><div class="digital-value" id="H2Val">--</div><span class="unit">ppm</span><span id="H2Status" class="status">Normal</span><canvas id="h2Chart"></canvas></div>
-            <div class="card"><div class="param-name">🔥 CH₄ (Methane)</div><div class="digital-value" id="CH4Val">--</div><span class="unit">ppm</span><span id="CH4Status" class="status">Normal</span><canvas id="ch4Chart"></canvas></div>
-            <div class="card"><div class="param-name">🍷 Ethanol (ETH)</div><div class="digital-value" id="ETHVal">--</div><span class="unit">ppm</span><span id="ETHStatus" class="status">Normal</span><canvas id="ethChart"></canvas></div>
-        </div>
+<div class="system-info">
+    <div class="info-item">
+        Battery: <strong id="batteryVal">--</strong>
     </div>
 
-    <script>
-        const firebaseConfig = { /* your config remains the same */ 
-          apiKey: "AIzaSyCI63mpRxVMPjiEBNP30Z14cz2mMfhVqcQ",
-          authDomain: "asthmaticsmartwatch.firebaseapp.com",
-          databaseURL: "https://asthmaticsmartwatch-default-rtdb.firebaseio.com",
-          projectId: "asthmaticsmartwatch",
-          storageBucket: "asthmaticsmartwatch.firebasestorage.app",
-          messagingSenderId: "892359860525",
-          appId: "1:892359860525:web:5016155d1a6bf0239973a4",
-          measurementId: "G-QB8LJ0HTQS"
-        };
+    <div class="info-item">
+        WiFi RSSI: <strong id="wifiVal">--</strong>
+    </div>
 
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.database();
+    <div class="info-item">
+        Last Update: <strong id="lastUpdate">--</strong>
+    </div>
+</div>
 
-        let charts = {};
-        const dataArrays = { temp:[], hum:[], co:[], nh3:[], pm:[], h2:[], ch4:[], eth:[] };
-        let labels = [];
-        let listenerAttached = false;
+<div id="statusMsg">
+    Waiting for smartwatch data...
+</div>
 
-        function safeNumber(val) { const num = Number(val); return isNaN(num) ? 0 : num; }
+<!-- SAFETY FEEDBACK -->
+<div id="safetyBox">
 
-        function createChart(canvasId, label, color) {
-            return new Chart(document.getElementById(canvasId), {
-                type: 'line', data: { labels: labels, datasets: [{ label: label, data: dataArrays[canvasId.replace('Chart','')], borderColor: color, backgroundColor: color+'33', tension: 0.4, borderWidth: 3 }] },
-                options: { responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, grid:{color:'#334155'} }, x:{ grid:{color:'#334155'} } }, plugins:{ legend:{labels:{color:'#a0a0cc'}} }}
-            });
-        }
+    <div id="safetyTitle">
+        PATIENT SAFETY REPORT AND RECOMMENDATIONS
+    </div>
 
-        function initCharts() {
-            charts.temp = createChart('tempChart', 'Temperature', '#ff4757');
-            charts.hum  = createChart('humChart',  'Humidity',   '#1e90ff');
-            charts.co   = createChart('coChart',   'CO',         '#2ed573');
-            charts.nh3  = createChart('nh3Chart',  'NH3',        '#ffa502');
-            charts.pm   = createChart('pmChart',   'PM2.5',      '#8e44ad');
-            charts.h2   = createChart('h2Chart',   'H₂',         '#00d4ff');
-            charts.ch4  = createChart('ch4Chart',  'CH₄',        '#ff9500');
-            charts.eth  = createChart('ethChart',  'Ethanol',    '#c026d3');
-        }
+    <div id="overallStatus" class="overall">
+        Waiting for sensor readings...
+    </div>
 
-        function togglePassword(fieldId, icon) {
-            const field = document.getElementById(fieldId);
-            if (field.type === "password") {
-                field.type = "text"; icon.textContent = "🙈";
-            } else {
-                field.type = "password"; icon.textContent = "👁️";
+    <div id="safetyMsg">
+        Connecting to environmental monitoring system...
+    </div>
+
+</div>
+
+<!-- SENSOR CARDS -->
+<div class="container">
+
+    <div class="card">
+        <div class="param-name">Temperature</div>
+        <div class="digital-value" id="temperatureVal">--</div>
+        <span class="unit">°C</span>
+        <div id="temperatureStatus" class="status">--</div>
+        <div id="temperatureMsg" class="message"></div>
+        <div id="temperatureRec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="tempChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">Humidity</div>
+        <div class="digital-value" id="humidityVal">--</div>
+        <span class="unit">%</span>
+        <div id="humidityStatus" class="status">--</div>
+        <div id="humidityMsg" class="message"></div>
+        <div id="humidityRec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="humChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">Carbon Monoxide (CO)</div>
+        <div class="digital-value" id="COVal">--</div>
+        <span class="unit">Estimated index</span>
+        <div id="COStatus" class="status">--</div>
+        <div id="COMsg" class="message"></div>
+        <div id="CORec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="coChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">Ammonia (NH3)</div>
+        <div class="digital-value" id="NH3Val">--</div>
+        <span class="unit">Estimated index</span>
+        <div id="NH3Status" class="status">--</div>
+        <div id="NH3Msg" class="message"></div>
+        <div id="NH3Rec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="nh3Chart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">PM2.5</div>
+        <div class="digital-value" id="PM25Val">--</div>
+        <span class="unit">Estimated index (not µg/m³)</span>
+        <div id="PM25Status" class="status">--</div>
+        <div id="PM25Msg" class="message"></div>
+        <div id="PM25Rec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="pmChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">Hydrogen (H2)</div>
+        <div class="digital-value" id="H2Val">--</div>
+        <span class="unit">Estimated index</span>
+        <div id="H2Status" class="status">--</div>
+        <div id="H2Msg" class="message"></div>
+        <div id="H2Rec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="h2Chart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">Methane (CH4)</div>
+        <div class="digital-value" id="CH4Val">--</div>
+        <span class="unit">Estimated index</span>
+        <div id="CH4Status" class="status">--</div>
+        <div id="CH4Msg" class="message"></div>
+        <div id="CH4Rec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="ch4Chart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="param-name">Ethanol (ETH)</div>
+        <div class="digital-value" id="ETHVal">--</div>
+        <span class="unit">Estimated index</span>
+        <div id="ETHStatus" class="status">--</div>
+        <div id="ETHMsg" class="message"></div>
+        <div id="ETHRec" class="recommendation-card"></div>
+        <div class="chart-wrap"><canvas id="ethChart"></canvas></div>
+    </div>
+
+</div>
+</div>
+
+<script>
+
+// ==================================================
+// FIREBASE CONFIGURATION
+// ==================================================
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCI63mpRxVMPjiEBNP30Z14cz2mMfhVqcQ",
+    authDomain: "asthmaticsmartwatch.firebaseapp.com",
+    databaseURL: "https://asthmaticsmartwatch-default-rtdb.firebaseio.com",
+    projectId: "asthmaticsmartwatch",
+    storageBucket: "asthmaticsmartwatch.firebasestorage.app",
+    messagingSenderId: "892359860525",
+    appId: "1:892359860525:web:5016155d1a6bf0239973a4",
+    measurementId: "G-QB8LJ0HTQS"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database();
+
+
+// ==================================================
+// LOGIN AND SIGNUP
+// ==================================================
+
+function login() {
+
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    document.getElementById("loginError").textContent = "";
+
+    auth.signInWithEmailAndPassword(email,password)
+    .catch(error => {
+        document.getElementById("loginError").textContent = error.message;
+    });
+}
+
+function signup() {
+
+    const email = document.getElementById("signupEmail").value.trim();
+    const password = document.getElementById("signupPassword").value;
+
+    document.getElementById("signupError").textContent = "";
+
+    auth.createUserWithEmailAndPassword(email,password)
+    .catch(error => {
+        document.getElementById("signupError").textContent = error.message;
+    });
+}
+
+function showSignup() {
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("signupScreen").style.display="flex";
+}
+
+function showLogin() {
+    document.getElementById("signupScreen").style.display="none";
+    document.getElementById("loginScreen").style.display="flex";
+}
+
+function logout() {
+    auth.signOut();
+}
+
+
+// ==================================================
+// PARAMETER DEFINITIONS
+// EXACT ARDUINO THRESHOLDS AND FEEDBACK
+// ==================================================
+
+const parameters = [
+
+{
+    key:"temp",
+    valueId:"temperatureVal",
+    statusId:"temperatureStatus",
+    msgId:"temperatureMsg",
+    recId:"temperatureRec",
+    chart:"temp",
+    name:"Temperature",
+    unit:"°C",
+
+    evaluate:v => {
+        if(v < 18)
+            return ["WARN","Low temp","Wear warm clothes"];
+
+        if(v <= 30)
+            return ["SAFE","Normal temp","OK"];
+
+        return ["DANGER","High temp","Avoid heat"];
+    }
+},
+
+{
+    key:"hum",
+    valueId:"humidityVal",
+    statusId:"humidityStatus",
+    msgId:"humidityMsg",
+    recId:"humidityRec",
+    chart:"hum",
+    name:"Humidity",
+    unit:"%",
+
+    evaluate:v => {
+        if(v < 30)
+            return ["WARN","Dry air","Use humidifier"];
+
+        if(v <= 60)
+            return ["SAFE","Normal humidity","OK"];
+
+        return ["DANGER","High humidity","Ventilate"];
+    }
+},
+
+{
+    key:"CO",
+    valueId:"COVal",
+    statusId:"COStatus",
+    msgId:"COMsg",
+    recId:"CORec",
+    chart:"co",
+    name:"CO",
+    unit:"Index",
+
+    evaluate:v => {
+        if(v < 9)
+            return ["SAFE","Safe CO","OK"];
+
+        if(v <= 35)
+            return ["WARN","CO rising","Ventilate"];
+
+        return ["DANGER","High CO","Evacuate"];
+    }
+},
+
+{
+    key:"NH3",
+    valueId:"NH3Val",
+    statusId:"NH3Status",
+    msgId:"NH3Msg",
+    recId:"NH3Rec",
+    chart:"nh3",
+    name:"NH3",
+    unit:"Index",
+
+    evaluate:v => {
+        if(v < 25)
+            return ["SAFE","Safe NH3","OK"];
+
+        if(v <= 50)
+            return ["WARN","NH3 rising","Avoid exposure"];
+
+        return ["DANGER","High NH3","Leave area"];
+    }
+},
+
+{
+    key:"PM25",
+    valueId:"PM25Val",
+    statusId:"PM25Status",
+    msgId:"PM25Msg",
+    recId:"PM25Rec",
+    chart:"pm",
+    name:"PM2.5",
+    unit:"Estimated index",
+
+    evaluate:v => {
+        if(v < 12)
+            return ["SAFE","Clean air","OK"];
+
+        if(v <= 35)
+            return ["WARN","Moderate pollution","Mask"];
+
+        return ["DANGER","Poor air","Stay indoors"];
+    }
+},
+
+{
+    key:"H2",
+    valueId:"H2Val",
+    statusId:"H2Status",
+    msgId:"H2Msg",
+    recId:"H2Rec",
+    chart:"h2",
+    name:"H2",
+    unit:"Index",
+
+    evaluate:v => {
+        if(v < 100)
+            return ["SAFE","Safe H2","OK"];
+
+        if(v <= 500)
+            return ["WARN","H2 rising","Check env"];
+
+        return ["DANGER","High H2","Evacuate"];
+    }
+},
+
+{
+    key:"CH4",
+    valueId:"CH4Val",
+    statusId:"CH4Status",
+    msgId:"CH4Msg",
+    recId:"CH4Rec",
+    chart:"ch4",
+    name:"CH4",
+    unit:"Index",
+
+    evaluate:v => {
+        if(v < 1000)
+            return ["SAFE","Safe CH4","OK"];
+
+        if(v <= 5000)
+            return ["WARN","CH4 rising","Ventilate"];
+
+        return ["DANGER","High CH4","Evacuate"];
+    }
+},
+
+{
+    key:"ETH",
+    valueId:"ETHVal",
+    statusId:"ETHStatus",
+    msgId:"ETHMsg",
+    recId:"ETHRec",
+    chart:"eth",
+    name:"ETH",
+    unit:"Index",
+
+    evaluate:v => {
+        if(v < 100)
+            return ["SAFE","Safe ETH","OK"];
+
+        if(v <= 300)
+            return ["WARN","ETH rising","Avoid inhalation"];
+
+        return ["DANGER","High ETH","Leave area"];
+    }
+}
+
+];
+
+
+// ==================================================
+// CHARTS
+// ==================================================
+
+let charts = {};
+let labels = [];
+
+const chartData = {
+    temp:[], hum:[], co:[], nh3:[],
+    pm:[], h2:[], ch4:[], eth:[]
+};
+
+const chartColors = {
+    temp:"#38bdf8",
+    hum:"#818cf8",
+    co:"#22c55e",
+    nh3:"#f59e0b",
+    pm:"#c084fc",
+    h2:"#06b6d4",
+    ch4:"#fb923c",
+    eth:"#e879f9"
+};
+
+function createChart(id,name,color) {
+
+    return new Chart(document.getElementById(id),{
+
+        type:"line",
+
+        data:{
+            labels:labels,
+            datasets:[{
+                label:name,
+                data:chartData[id.replace("Chart","")],
+                borderColor:color,
+                backgroundColor:color+"22",
+                fill:true,
+                tension:0.35,
+                borderWidth:2
+            }]
+        },
+
+        options:{
+            responsive:true,
+            maintainAspectRatio:false,
+
+            animation:false,
+
+            scales:{
+                x:{
+                    ticks:{color:"#94a3b8"},
+                    grid:{color:"#263449"}
+                },
+
+                y:{
+                    beginAtZero:true,
+                    ticks:{color:"#94a3b8"},
+                    grid:{color:"#263449"}
+                }
+            },
+
+            plugins:{
+                legend:{
+                    labels:{color:"#e5edf8"}
+                }
             }
         }
+    });
+}
 
-        function login() { /* same as before */ 
-            const email = document.getElementById('loginEmail').value.trim();
-            const pass = document.getElementById('loginPassword').value;
-            auth.signInWithEmailAndPassword(email, pass).catch(err => document.getElementById('loginError').textContent = err.message);
+function initCharts() {
+
+    charts.temp=createChart("tempChart","Temperature",chartColors.temp);
+    charts.hum=createChart("humChart","Humidity",chartColors.hum);
+    charts.co=createChart("coChart","CO",chartColors.co);
+    charts.nh3=createChart("nh3Chart","NH3",chartColors.nh3);
+    charts.pm=createChart("pmChart","PM2.5",chartColors.pm);
+    charts.h2=createChart("h2Chart","H2",chartColors.h2);
+    charts.ch4=createChart("ch4Chart","CH4",chartColors.ch4);
+    charts.eth=createChart("ethChart","Ethanol",chartColors.eth);
+}
+
+
+// ==================================================
+// DISPLAY PARAMETER AND FEEDBACK
+// ==================================================
+
+function updateParameter(p,value) {
+
+    const statusElement=document.getElementById(p.statusId);
+    const messageElement=document.getElementById(p.msgId);
+    const recommendationElement=document.getElementById(p.recId);
+
+    document.getElementById(p.valueId).textContent=value.toFixed(1);
+
+    const result=p.evaluate(value);
+
+    const status=result[0];
+    const message=result[1];
+    const recommendation=result[2];
+
+    statusElement.textContent=status;
+    statusElement.className="status "+status.toLowerCase();
+
+    messageElement.textContent=message;
+
+    recommendationElement.textContent="Recommendation: "+recommendation;
+
+    return {
+        status:status,
+        message:message,
+        recommendation:recommendation
+    };
+}
+
+
+// ==================================================
+// SAFETY REPORT
+// ==================================================
+
+function updateSafetyReport(results,values) {
+
+    let dangerCount=0;
+    let warnCount=0;
+
+    let html="";
+
+    parameters.forEach(p=>{
+
+        const result=results[p.key];
+
+        if(result.status==="DANGER") dangerCount++;
+        if(result.status==="WARN") warnCount++;
+
+        const value=values[p.key];
+
+        html+=`
+        <div class="param-feedback ${result.status.toLowerCase()}">
+
+            <strong>${p.name}: ${result.status}</strong>
+
+            <br>
+
+            Reading: ${value.toFixed(1)} ${p.unit}
+
+            <br>
+
+            Message: ${result.message}
+
+            <br>
+
+            <span class="recommendation">
+                Recommendation: ${result.recommendation}
+            </span>
+
+        </div>`;
+    });
+
+    document.getElementById("safetyMsg").innerHTML=html;
+
+    const overall=document.getElementById("overallStatus");
+
+    if(dangerCount>0) {
+
+        overall.className="overall danger";
+
+        overall.textContent=
+        "DANGER: "+dangerCount+" parameter(s) exceed the danger threshold.";
+
+    }
+
+    else if(warnCount>0) {
+
+        overall.className="overall warn";
+
+        overall.textContent=
+        "WARNING: "+warnCount+" parameter(s) require attention.";
+
+    }
+
+    else {
+
+        overall.className="overall safe";
+
+        overall.textContent=
+        "SAFE: All monitored parameters are within their programmed safe ranges.";
+    }
+}
+
+
+// ==================================================
+// CHART UPDATE
+// ==================================================
+
+function updateCharts(values) {
+
+    const time=new Date().toLocaleTimeString([],{
+        hour:"2-digit",
+        minute:"2-digit",
+        second:"2-digit"
+    });
+
+    labels.push(time);
+
+    if(labels.length>20)
+        labels.shift();
+
+    parameters.forEach(p=>{
+
+        chartData[p.chart].push(values[p.key]);
+
+        if(chartData[p.chart].length>20)
+            chartData[p.chart].shift();
+
+        charts[p.chart].update("none");
+    });
+}
+
+
+// ==================================================
+// FIREBASE REAL-TIME DATABASE
+// DATA STRUCTURE: /asthma_monitor/data
+// ==================================================
+
+let dataListener=null;
+let chartsInitialized=false;
+
+function startFirebaseListener() {
+
+    if(dataListener)
+        db.ref("/asthma_monitor").off("value",dataListener);
+
+    dataListener=snapshot=>{
+
+        const root=snapshot.val();
+
+        if(!root || !root.data) {
+
+            document.getElementById("statusMsg").textContent=
+            "Connected, but no sensor data found in Firebase.";
+
+            return;
         }
 
-        function signup() { /* same */ }
-        function logout() { auth.signOut().then(() => { listenerAttached = false; document.getElementById('dashboard').style.display = 'none'; document.getElementById('loginScreen').style.display = 'flex'; }); }
-        function showSignup() { document.getElementById('loginScreen').style.display='none'; document.getElementById('signupScreen').style.display='flex'; }
-        function showLogin() { document.getElementById('signupScreen').style.display='none'; document.getElementById('loginScreen').style.display='flex'; }
+        const data=root.data;
+        const values={};
+        const results={};
 
-        // ==================== DETAILED SAFETY RECOMMENDATION ====================
-        function updateSafetyRecommendation(data, status) {
-            let html = `<strong>Current Parameter Status & Recommendations:</strong><br><br>`;
+        let missing=[];
 
-            const params = [
-                { name: "Temperature", val: data.temp, unit: "°C", st: status.temp, 
-                  danger: "High temperature can trigger asthma attacks. Move to cooler area and stay hydrated.", 
-                  warn: "Temperature is elevated. Monitor closely and avoid strenuous activity." },
-                { name: "Humidity", val: data.hum, unit: "%", st: status.hum, 
-                  danger: "High humidity makes breathing difficult. Use dehumidifier or move to drier environment.", 
-                  warn: "Humidity is rising. Consider improving ventilation." },
-                { name: "CO (Carbon Monoxide)", val: data.CO, unit: "ppm", st: status.CO, 
-                  danger: "🚨 DANGER: Carbon Monoxide is toxic! Leave the area immediately and seek fresh air.", 
-                  warn: "CO levels are rising. Improve ventilation and monitor symptoms." },
-                { name: "NH3 (Ammonia)", val: data.NH3, unit: "ppm", st: status.NH3, 
-                  danger: "🚨 Ammonia irritates airways. Wear mask and ventilate the area immediately.", 
-                  warn: "NH3 detected. Avoid prolonged exposure." },
-                { name: "PM2.5", val: data.PM25, unit: "µg/m³", st: status.PM25, 
-                  danger: "🚨 High particulate matter. Wear N95/ACE mask and limit outdoor activity.", 
-                  warn: "PM2.5 is moderate. Consider wearing mask if sensitive." },
-                { name: "H₂ (Hydrogen)", val: data.H2, unit: "ppm", st: status.H2, 
-                  danger: "Hydrogen gas detected. Ensure good ventilation and avoid sparks.", 
-                  warn: "Hydrogen levels rising. Monitor closely." },
-                { name: "CH₄ (Methane)", val: data.CH4, unit: "ppm", st: status.CH4, 
-                  danger: "Methane is flammable and can displace oxygen. Ventilate immediately.", 
-                  warn: "Methane detected. Improve air circulation." },
-                { name: "ETH (Ethanol)", val: data.ETH, unit: "ppm", st: status.ETH, 
-                  danger: "High VOCs (Ethanol). Wear mask and ventilate the room.", 
-                  warn: "Ethanol/VOC levels elevated. Avoid exposure if asthmatic." }
-            ];
+        // Check every sensor value before updating
+        parameters.forEach(p=>{
 
-            params.forEach(p => {
-                let color = p.st === "DANGER" ? "#ef4444" : p.st === "WARN" ? "#eab308" : "#22c55e";
-                let rec = p.st === "DANGER" ? p.danger : (p.st === "WARN" ? p.warn : "Currently within safe range.");
-                
-                html += `<div class="param-status" style="color:${color}">
-                    <strong>${p.name}:</strong> ${p.st} (${safeNumber(p.val).toFixed(1)} ${p.unit})<br>
-                    <span style="font-size:0.95rem;">${rec}</span>
-                </div>`;
-            });
+            const value=Number(data[p.key]);
 
-            document.getElementById('safetyMsg').innerHTML = html;
-        }
+            if(data[p.key]===undefined || data[p.key]===null ||
+               !Number.isFinite(value)) {
 
-        // Main Data Listener
-        auth.onAuthStateChanged(user => {
-            if (user && !listenerAttached) {
-                listenerAttached = true;
-                document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('dashboard').style.display = 'block';
-                if (!charts.temp) initCharts();
-
-                db.ref('/asthma_monitor').on('value', (snapshot) => {
-                    const root = snapshot.val() || {};
-                    const data = root.data || {};
-                    const status = root.status || {};
-
-                    document.getElementById('statusMsg').innerHTML = "✅ Live data updating...";
-
-                    // Update displayed values
-                    document.getElementById('temperatureVal').innerText = safeNumber(data.temp).toFixed(1);
-                    document.getElementById('humidityVal').innerText   = safeNumber(data.hum).toFixed(1);
-                    document.getElementById('COVal').innerText         = safeNumber(data.CO).toFixed(1);
-                    document.getElementById('NH3Val').innerText        = safeNumber(data.NH3).toFixed(1);
-                    document.getElementById('PM25Val').innerText       = safeNumber(data.PM25).toFixed(1);
-                    document.getElementById('H2Val').innerText         = safeNumber(data.H2).toFixed(1);
-                    document.getElementById('CH4Val').innerText        = safeNumber(data.CH4).toFixed(1);
-                    document.getElementById('ETHVal').innerText        = safeNumber(data.ETH).toFixed(1);
-
-                    // Update status badges
-                    document.getElementById('temperatureStatus').innerText = status.temp || "Normal";
-                    document.getElementById('humidityStatus').innerText   = status.hum || "Normal";
-                    document.getElementById('COStatus').innerText         = status.CO || "Normal";
-                    document.getElementById('NH3Status').innerText        = status.NH3 || "Normal";
-                    document.getElementById('PM25Status').innerText       = status.PM25 || "Normal";
-                    document.getElementById('H2Status').innerText         = status.H2 || "Normal";
-                    document.getElementById('CH4Status').innerText        = status.CH4 || "Normal";
-                    document.getElementById('ETHStatus').innerText        = status.ETH || "Normal";
-
-                    document.querySelectorAll('.status').forEach(el => {
-                        const txt = el.innerText.toLowerCase();
-                        el.className = `status ${txt}`;
-                    });
-
-                    // Update detailed safety recommendations
-                    updateSafetyRecommendation(data, status);
-
-                    // Update charts
-                    const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-                    labels.push(time);
-                    if (labels.length > 12) labels.shift();
-
-                    dataArrays.temp.push(safeNumber(data.temp));
-                    dataArrays.hum.push(safeNumber(data.hum));
-                    dataArrays.co.push(safeNumber(data.CO));
-                    dataArrays.nh3.push(safeNumber(data.NH3));
-                    dataArrays.pm.push(safeNumber(data.PM25));
-                    dataArrays.h2.push(safeNumber(data.H2));
-                    dataArrays.ch4.push(safeNumber(data.CH4));
-                    dataArrays.eth.push(safeNumber(data.ETH));
-
-                    if (dataArrays.temp.length > 12) Object.keys(dataArrays).forEach(k => dataArrays[k].shift());
-
-                    Object.values(charts).forEach(chart => chart.update());
-                });
+                missing.push(p.name);
+                return;
             }
+
+            values[p.key]=value;
         });
-    </script>
+
+        if(missing.length>0) {
+
+            document.getElementById("statusMsg").textContent=
+            "Waiting for sensor values: "+missing.join(", ");
+
+            return;
+        }
+
+        // Update each sensor using exact Arduino thresholds
+        parameters.forEach(p=>{
+
+            results[p.key]=updateParameter(p,values[p.key]);
+        });
+
+        // Overall feedback
+        updateSafetyReport(results,values);
+
+        // Update charts
+        if(!chartsInitialized) {
+
+            initCharts();
+            chartsInitialized=true;
+        }
+
+        updateCharts(values);
+
+        // System information
+        const system=root.system || {};
+
+        document.getElementById("batteryVal").textContent=
+            system.battery!==undefined ? system.battery+"%" : "--";
+
+        document.getElementById("wifiVal").textContent=
+            system.wifi_rssi!==undefined ? system.wifi_rssi+" dBm" : "--";
+
+        document.getElementById("lastUpdate").textContent=
+            system.last_update || new Date().toLocaleTimeString();
+
+        document.getElementById("statusMsg").textContent=
+            "LIVE: Firebase sensor data received successfully.";
+    };
+
+    db.ref("/asthma_monitor").on(
+        "value",
+        dataListener,
+        error=>{
+
+            document.getElementById("statusMsg").textContent=
+            "Firebase error: "+error.message;
+        }
+    );
+}
+
+
+// ==================================================
+// AUTHENTICATION STATE
+// ==================================================
+
+auth.onAuthStateChanged(user=>{
+
+    if(user) {
+
+        document.getElementById("loginScreen").style.display="none";
+
+        document.getElementById("signupScreen").style.display="none";
+
+        document.getElementById("dashboard").style.display="block";
+
+        if(!chartsInitialized) {
+
+            initCharts();
+            chartsInitialized=true;
+        }
+
+        startFirebaseListener();
+
+    }
+
+    else {
+
+        if(dataListener) {
+
+            db.ref("/asthma_monitor").off("value",dataListener);
+
+            dataListener=null;
+        }
+
+        document.getElementById("dashboard").style.display="none";
+
+        document.getElementById("signupScreen").style.display="none";
+
+        document.getElementById("loginScreen").style.display="flex";
+    }
+});
+
+</script>
+
 </body>
 </html>
